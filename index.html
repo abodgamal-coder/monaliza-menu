@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مطعم الموناليزا | Monaliza Restaurant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+
+  :root { --wood:#5a3220; --wood2:#7a4a2e; --cream:#fbf6ee; --red:#a3201b; --ink:#2b1a12; --muted:#7d6a5f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:'Cairo',Tahoma,sans-serif; background:var(--cream); color:var(--ink); padding-bottom:110px; }
+  header { background:linear-gradient(160deg,var(--wood),var(--wood2)); color:#fff; text-align:center; padding:28px 16px 22px; }
+  header h1 { margin:0; font-size:32px; font-weight:800; line-height:1.3; }
+  header .en { margin-top:2px; font-family:Georgia,serif; letter-spacing:2px; font-size:15px; opacity:.9; }
+  header .note { margin-top:10px; font-size:15px; background:rgba(255,255,255,.14); display:inline-block; padding:4px 14px; border-radius:20px; }
+  nav { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid #eadfd3; overflow-x:auto; white-space:nowrap; padding:10px 12px; }
+  nav button { font-family:inherit; font-size:14px; font-weight:600; border:1px solid #e2cfbd; background:var(--cream); color:var(--wood); border-radius:18px; padding:5px 14px; margin-left:6px; cursor:pointer; }
+  main { max-width:640px; margin:0 auto; padding:8px 14px; }
+  section { margin-top:22px; }
+  h2 { margin:0 0 8px; font-size:20px; color:var(--red); border-bottom:2px solid var(--red); padding-bottom:4px; }
+  .row { display:flex; align-items:baseline; padding:9px 2px; border-bottom:1px dashed #e4d6c8; font-size:16px; }
+  .row .name { flex:0 1 auto; }
+  .row .dots { flex:1 1 auto; border-bottom:2px dotted #cdb8a5; margin:0 8px; transform:translateY(-4px); min-width:20px; }
+  .row .price { flex:0 0 auto; font-weight:800; color:var(--wood); direction:rtl; }
+  .row .price.none, .size .price.none { font-weight:400; color:var(--muted); font-size:14px; }
+  .item { padding:10px 2px; border-bottom:1px dashed #e4d6c8; }
+  .item .title { font-size:17px; font-weight:800; }
+  .desc { font-size:13px; color:var(--muted); margin-top:2px; }
+  .row .text { flex:0 1 auto; }
+  .sizes { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .size { flex:1; min-width:84px; background:#fff; border:1px solid #e2cfbd; border-radius:10px; text-align:center; padding:6px 4px; }
+  .size .label { font-size:13px; color:var(--muted); }
+  .size .price { font-weight:800; color:var(--wood); font-size:15px; }
+  .callbar { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid #eadfd3; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); display:flex; gap:10px; justify-content:center; box-shadow:0 -4px 14px rgba(0,0,0,.08); }
+  .callbar a { flex:1; max-width:300px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-decoration:none; background:#1f8f4e; color:#fff; border-radius:14px; padding:8px 6px; font-weight:800; font-size:17px; }
+  .callbar a small { font-weight:600; font-size:14px; direction:ltr; letter-spacing:1px; opacity:.95; }
+  footer { text-align:center; color:var(--muted); font-size:13px; margin:28px 0 10px; }
+  .status { text-align:center; color:var(--muted); padding:40px 16px; font-size:16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="name">مطعم الموناليزا</h1>
+  <div class="en" id="nameEn">MONALIZA RESTAURANT</div>
+  <div class="note" id="note" hidden></div>
+</header>
+<nav id="nav"></nav>
+<main id="menu"><div class="status" id="status">جارٍ تحميل القائمة…</div></main>
+<footer id="foot"></footer>
+<div class="callbar" id="callbar">
+  <a href="tel:+249960143902"><span>اتصل بنا 1</span><small>0960143902</small></a>
+  <a href="tel:+249119068673"><span>اتصل بنا 2</span><small>0119068673</small></a>
+</div>
+
+<script>
+  // Prices come live from the Google Sheet "Monaliza menu prices" through Google Apps Script.
+  const DATA_URL = 'https://script.google.com/macros/s/AKfycbwLVJFN123lJh0kTX6K8lQMUFQAyVeBrRUNv-2loNTsXsIv2usogm0meZfIWdxzZskk/exec?format=json';
+  const CACHE_KEY = 'monaliza-menu-v1';
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  const fmt = new Intl.NumberFormat('en-US');
+
+  function render(DATA) {
+    function priceEl(p) {
+      if (p === null || p === undefined) return el('span', 'price none', 'اسأل عن السعر');
+      return el('span', 'price', fmt.format(p) + (DATA.currency ? ' ' + DATA.currency : ''));
+    }
+    if (DATA.name) { document.getElementById('name').textContent = DATA.name; document.title = DATA.name; }
+    document.getElementById('nameEn').textContent = DATA.nameEn || '';
+    const n = document.getElementById('note');
+    if (DATA.note) { n.textContent = DATA.note; n.hidden = false; } else { n.hidden = true; }
+
+    const nav = document.getElementById('nav');
+    const menu = document.getElementById('menu');
+    nav.replaceChildren(); menu.replaceChildren();
+    (DATA.sections || []).forEach(function (s, i) {
+      const sec = el('section'); sec.id = 's' + i;
+      sec.appendChild(el('h2', '', s.title));
+      s.items.forEach(function (it) {
+        if (it.sizes) {
+          const box = el('div', 'item');
+          box.appendChild(el('div', 'title', it.name));
+          if (it.desc) box.appendChild(el('div', 'desc', it.desc));
+          const sz = el('div', 'sizes');
+          it.sizes.forEach(function (z) {
+            const c = el('div', 'size');
+            c.appendChild(el('div', 'label', z.size));
+            c.appendChild(priceEl(z.price));
+            sz.appendChild(c);
+          });
+          box.appendChild(sz);
+          sec.appendChild(box);
+          return;
+        }
+        const row = el('div', 'row');
+        const text = el('span', 'text');
+        text.appendChild(el('span', 'name', it.name));
+        if (it.desc) text.appendChild(el('div', 'desc', it.desc));
+        row.appendChild(text);
+        row.appendChild(el('span', 'dots'));
+        row.appendChild(priceEl(it.price));
+        sec.appendChild(row);
+      });
+      menu.appendChild(sec);
+      const b = el('button', '', s.title.replace(/^قائمة\s+/, ''));
+      b.type = 'button';
+      b.addEventListener('click', function () { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      nav.appendChild(b);
+    });
+
+    if (DATA.phones && DATA.phones.length) {
+      const bar = document.getElementById('callbar');
+      bar.replaceChildren();
+      DATA.phones.forEach(function (p, i) {
+        const a = el('a');
+        a.href = 'tel:' + String(p.tel).replace(/[^+\d]/g, '');
+        a.appendChild(el('span', '', DATA.phones.length > 1 ? 'اتصل بنا ' + (i + 1) : 'اتصل بنا'));
+        a.appendChild(el('small', '', p.label));
+        bar.appendChild(a);
+      });
+    }
+    document.getElementById('foot').textContent = DATA.name || '';
+  }
+
+  // Show the last saved menu at once, then load the latest prices.
+  let shown = false;
+  try {
+    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (cached && cached.sections) { render(cached); shown = true; }
+  } catch (e) {}
+
+  fetch(DATA_URL)
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (data) {
+      render(data);
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+    })
+    .catch(function () {
+      if (!shown) {
+        const st = document.getElementById('status');
+        if (st) st.textContent = 'تعذر تحميل القائمة الآن. اتصل بنا للطلب، أو أعد فتح الصفحة.';
+      }
+    });
+</script>
+</body>
+</html>
