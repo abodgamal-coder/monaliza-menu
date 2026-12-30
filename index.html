@@ -52,8 +52,8 @@
 <main id="menu"><div class="status" id="status">جارٍ تحميل القائمة…</div></main>
 <footer id="foot"></footer>
 <div class="callbar" id="callbar">
-  <a href="tel:+249960143902"><span>اتصل بنا 1</span><small>0960143902</small></a>
-  <a href="tel:+249119068673"><span>اتصل بنا 2</span><small>0119068673</small></a>
+  <a href="tel:+249960143902"><span>للطلب 1</span><small>0960143902</small></a>
+  <a href="tel:+249119068673"><span>للطلب 2</span><small>0119068673</small></a>
 </div>
 
 <script>
@@ -123,7 +123,7 @@
       DATA.phones.forEach(function (p, i) {
         const a = el('a');
         a.href = 'tel:' + String(p.tel).replace(/[^+\d]/g, '');
-        a.appendChild(el('span', '', DATA.phones.length > 1 ? 'اتصل بنا ' + (i + 1) : 'اتصل بنا'));
+        a.appendChild(el('span', '', DATA.phones.length > 1 ? 'للطلب ' + (i + 1) : 'للطلب'));
         a.appendChild(el('small', '', p.label));
         bar.appendChild(a);
       });
